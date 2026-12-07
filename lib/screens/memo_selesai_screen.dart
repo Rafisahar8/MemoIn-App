@@ -7,6 +7,7 @@ import '../widgets/app_widgets.dart';
 import '../widgets/memo_detail_dialog.dart';
 import '../widgets/memo_form_dialog.dart';
 import '../widgets/memo_table.dart';
+import '../widgets/pagination_bar.dart';
 
 class MemoSelesaiScreen extends StatefulWidget {
   const MemoSelesaiScreen({super.key});
@@ -23,6 +24,7 @@ class _MemoSelesaiScreenState extends State<MemoSelesaiScreen> {
   // Filter yang sedang diterapkan (berubah saat tombol Cari ditekan).
   String search = '', jenis = 'Semua';
   DateTime? from, to;
+  int page = 1, pageSize = 10;
 
   // Isian tanggal yang belum diterapkan.
   DateTime? pFrom, pTo;
@@ -58,6 +60,7 @@ class _MemoSelesaiScreenState extends State<MemoSelesaiScreen> {
         search = searchCtrl.text.trim();
         from = pFrom;
         to = pTo;
+        page = 1;
       });
 
   void reset() {
@@ -66,6 +69,7 @@ class _MemoSelesaiScreenState extends State<MemoSelesaiScreen> {
       search = '';
       jenis = 'Semua';
       from = to = pFrom = pTo = null;
+      page = 1;
     });
   }
 
@@ -166,6 +170,9 @@ class _MemoSelesaiScreenState extends State<MemoSelesaiScreen> {
   @override
   Widget build(BuildContext context) {
     final list = filtered;
+    final pages = pageCount(list.length, pageSize);
+    final cur = page > pages ? pages : page;
+    final visible = pageSlice(list, cur, pageSize);
     return PageScroll(
       onRefresh: load,
       children: [
@@ -180,7 +187,10 @@ class _MemoSelesaiScreenState extends State<MemoSelesaiScreen> {
           dropdown: PillDropdown(
             value: jenis,
             options: const ['Semua', 'Meter', 'MCB'],
-            onChanged: (x) => setState(() => jenis = x),
+            onChanged: (x) => setState(() {
+              jenis = x;
+              page = 1;
+            }),
           ),
           middle: [_dateRange()],
           actions: [
@@ -207,13 +217,30 @@ class _MemoSelesaiScreenState extends State<MemoSelesaiScreen> {
           trailing: const Row(mainAxisSize: MainAxisSize.min, children: [
             SizedBox(width: 8),
           ]),
-          child: MemoTable(
-            list: list,
-            loading: loading,
-            onDetail: detail,
-            onEdit: edit,
-            emptyText: 'Belum ada memo selesai.',
-            emptyIcon: Icons.assignment_turned_in_outlined,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MemoTable(
+                list: visible,
+                startIndex: (cur - 1) * pageSize,
+                loading: loading,
+                onDetail: detail,
+                onEdit: edit,
+                emptyText: 'Belum ada memo selesai.',
+                emptyIcon: Icons.assignment_turned_in_outlined,
+              ),
+              if (!loading && list.isNotEmpty)
+                PaginationBar(
+                  total: list.length,
+                  page: cur,
+                  pageSize: pageSize,
+                  onPageChanged: (p) => setState(() => page = p),
+                  onPageSizeChanged: (s) => setState(() {
+                    pageSize = s;
+                    page = 1;
+                  }),
+                ),
+            ],
           ),
         ),
       ],

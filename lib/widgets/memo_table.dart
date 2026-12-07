@@ -14,6 +14,9 @@ class MemoTable extends StatelessWidget {
   final String emptyText;
   final IconData emptyIcon;
 
+  /// Offset penomoran (untuk pagination), mis. halaman 2 dengan 10 baris/halaman = 10.
+  final int startIndex;
+
   const MemoTable({
     super.key,
     required this.list,
@@ -23,6 +26,7 @@ class MemoTable extends StatelessWidget {
     this.onDelete,
     this.emptyText = 'Tidak ada memo yang sesuai.',
     this.emptyIcon = Icons.inbox_outlined,
+    this.startIndex = 0,
   });
 
   static const columns = [
@@ -46,7 +50,7 @@ class MemoTable extends StatelessWidget {
       rows: [
         for (int i = 0; i < list.length; i++)
           [
-            Text('${i + 1}'),
+            Text('${startIndex + i + 1}'),
             Text(showDateStr(list[i].tanggalMemo)),
             Text(list[i].idPelanggan, style: const TextStyle(fontWeight: FontWeight.w600)),
             Text(list[i].tarif),

@@ -10,6 +10,7 @@ import '../widgets/app_widgets.dart';
 import '../widgets/memo_detail_dialog.dart';
 import '../widgets/memo_form_dialog.dart';
 import '../widgets/memo_table.dart';
+import '../widgets/pagination_bar.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -23,6 +24,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<Memo> memos = [];
   bool loading = true;
   String search = '', jenis = 'Semua';
+  int page = 1, pageSize = 10;
 
   void _reload() => load();
 
@@ -220,6 +222,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final mcbOpen = memos.where((m) => m.jenisMemo == 'MCB' && m.status == 'Belum Selesai').length;
     final meterOpen = memos.where((m) => m.jenisMemo == 'Meter' && m.status == 'Belum Selesai').length;
     final list = filtered;
+    final pages = pageCount(list.length, pageSize);
+    final cur = page > pages ? pages : page;
+    final visible = pageSlice(list, cur, pageSize);
 
     return PageScroll(
       onRefresh: load,
@@ -249,12 +254,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ToolbarCard(
           search: PillSearch(
             hint: 'Cari ID Pelanggan, Nomor Memo dan Tanggal Memo',
-            onChanged: (x) => setState(() => search = x),
+            onChanged: (x) => setState(() {
+              search = x;
+              page = 1;
+            }),
           ),
           dropdown: PillDropdown(
             value: jenis,
             options: const ['Semua', 'Meter', 'MCB'],
-            onChanged: (x) => setState(() => jenis = x),
+            onChanged: (x) => setState(() {
+              jenis = x;
+              page = 1;
+            }),
           ),
           actions: [
             ExportButton(onPressed: loading ? null : export),
@@ -277,13 +288,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
           title: 'Daftar Memo',
           corner: CornerDeleteButton(onTap: deleteAll),
           subtitle: loading ? 'Memuat data memo...' : 'Total ${list.length} memo belum selesai',
-          child: MemoTable(
-            list: list,
-            loading: loading,
-            onDetail: detail,
-            onEdit: addOrEdit,
-            onDelete: delete,
-            emptyText: 'Tidak ada memo yang sesuai.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MemoTable(
+                list: visible,
+                startIndex: (cur - 1) * pageSize,
+                loading: loading,
+                onDetail: detail,
+                onEdit: addOrEdit,
+                onDelete: delete,
+                emptyText: 'Tidak ada memo yang sesuai.',
+              ),
+              if (!loading && list.isNotEmpty)
+                PaginationBar(
+                  total: list.length,
+                  page: cur,
+                  pageSize: pageSize,
+                  onPageChanged: (p) => setState(() => page = p),
+                  onPageSizeChanged: (s) => setState(() {
+                    pageSize = s;
+                    page = 1;
+                  }),
+                ),
+            ],
           ),
         ),
       ],

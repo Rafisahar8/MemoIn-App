@@ -6,6 +6,7 @@ import '../services/memo_service.dart';
 import '../services/meter_stok_service.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/dialog_frame.dart';
+import '../widgets/pagination_bar.dart';
 
 class StokMeterScreen extends StatefulWidget {
   const StokMeterScreen({super.key});
@@ -18,6 +19,7 @@ class _StokMeterScreenState extends State<StokMeterScreen> {
   List<MeterStok> items = [];
   bool loading = true;
   String search = '', filter = 'Semua';
+  int page = 1, pageSize = 10;
 
   void _reload() => load();
 
@@ -91,6 +93,10 @@ class _StokMeterScreenState extends State<StokMeterScreen> {
   @override
   Widget build(BuildContext context) {
     final list = filtered;
+    final pages = pageCount(list.length, pageSize);
+    final cur = page > pages ? pages : page;
+    final start = (cur - 1) * pageSize;
+    final visible = pageSlice(list, cur, pageSize);
     final pasca = items.where((x) => x.jenisPelanggan == 'Pascabayar').length;
     final pra = items.where((x) => x.jenisPelanggan == 'Prabayar').length;
     return PageScroll(
@@ -121,11 +127,17 @@ class _StokMeterScreenState extends State<StokMeterScreen> {
         ]),
         const SizedBox(height: 20),
         ToolbarCard(
-          search: PillSearch(hint: 'Cari nomor meter...', onChanged: (x) => setState(() => search = x)),
+          search: PillSearch(hint: 'Cari nomor meter...', onChanged: (x) => setState(() {
+                search = x;
+                page = 1;
+              })),
           dropdown: PillDropdown(
             value: filter,
             options: const ['Semua', 'Pascabayar', 'Prabayar'],
-            onChanged: (x) => setState(() => filter = x),
+            onChanged: (x) => setState(() {
+              filter = x;
+              page = 1;
+            }),
           ),
           actions: [
             ElevatedButton.icon(
@@ -144,25 +156,40 @@ class _StokMeterScreenState extends State<StokMeterScreen> {
               ? const TableSkeleton(columns: _cols)
               : list.isEmpty
                   ? const EmptyState('Belum ada nomor meter. Tambahkan nomor meter melalui tombol di atas.')
-                  : ResponsiveTable(
-                      breakpoint: 560,
-                      columns: _cols,
-                      rows: [
-                        for (int i = 0; i < list.length; i++)
-                          [
-                            Text('${i + 1}'),
-                            Text(list[i].nomorMeter, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            StatusChip(list[i].jenisPelanggan),
-                            Text(_date(list[i])),
-                            Row(mainAxisSize: MainAxisSize.min, children: _actions(list[i])),
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ResponsiveTable(
+                          breakpoint: 560,
+                          columns: _cols,
+                          rows: [
+                            for (int i = 0; i < visible.length; i++)
+                              [
+                                Text('${start + i + 1}'),
+                                Text(visible[i].nomorMeter, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                StatusChip(visible[i].jenisPelanggan),
+                                Text(_date(visible[i])),
+                                Row(mainAxisSize: MainAxisSize.min, children: _actions(visible[i])),
+                              ],
                           ],
+                          cardBuilder: (i) => RecordCard(
+                            title: visible[i].nomorMeter,
+                            subtitle: 'Ditambahkan ${_date(visible[i])}',
+                            badges: [StatusChip(visible[i].jenisPelanggan)],
+                            actions: _actions(visible[i]),
+                          ),
+                        ),
+                        PaginationBar(
+                          total: list.length,
+                          page: cur,
+                          pageSize: pageSize,
+                          onPageChanged: (p) => setState(() => page = p),
+                          onPageSizeChanged: (s) => setState(() {
+                            pageSize = s;
+                            page = 1;
+                          }),
+                        ),
                       ],
-                      cardBuilder: (i) => RecordCard(
-                        title: list[i].nomorMeter,
-                        subtitle: 'Ditambahkan ${_date(list[i])}',
-                        badges: [StatusChip(list[i].jenisPelanggan)],
-                        actions: _actions(list[i]),
-                      ),
                     ),
         ),
       ],

@@ -89,7 +89,7 @@ Output aplikasi ada di `build/windows/x64/runner/Release/`. Folder itu berisi ex
 - Export memo ke Excel dengan sheet Meter dan MCB.
 - Daftar memo selesai dan edit memo.
 - CRUD stok meter, pencarian dan filter jenis pelanggan.
-- Evaluasi memo selesai berdasarkan rentang tanggal, distribusi gangguan/merk/tahun, dan simpan ringkasan selama sesi aplikasi aktif.
+- Evaluasi memo selesai berdasarkan rentang tanggal, distribusi gangguan, dan simpan ringkasan selama sesi aplikasi aktif.
 
 ## Catatan migrasi
 
